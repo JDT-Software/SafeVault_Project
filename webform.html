@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeVault - User Registration</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .error {
+            color: red;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <h1>SafeVault User Registration</h1>
+    <form id="userForm" action="/submit" method="post">
+        <div class="form-group">
+            <label for="username">Username:</label>
+            <input type="text" 
+                   id="username" 
+                   name="username" 
+                   required 
+                   minlength="3" 
+                   maxlength="50"
+                   pattern="[a-zA-Z0-9_-]+"
+                   title="Username can only contain letters, numbers, underscores, and hyphens">
+            <div id="usernameError" class="error"></div>
+        </div>
+        
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" 
+                   id="email" 
+                   name="email" 
+                   required 
+                   maxlength="100"
+                   pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+                   title="Please enter a valid email address">
+            <div id="emailError" class="error"></div>
+        </div>
+        
+        <button type="submit">Submit</button>
+    </form>
+
+    <script>
+        // Client-side validation (Note: Server-side validation is still required!)
+        document.getElementById('userForm').addEventListener('submit', function(e) {
+            let isValid = true;
+            
+            // Clear previous errors
+            document.getElementById('usernameError').textContent = '';
+            document.getElementById('emailError').textContent = '';
+            
+            // Validate username
+            const username = document.getElementById('username').value;
+            if (!/^[a-zA-Z0-9_-]{3,50}$/.test(username)) {
+                document.getElementById('usernameError').textContent = 
+                    'Username must be 3-50 characters and contain only letters, numbers, underscores, and hyphens.';
+                isValid = false;
+            }
+            
+            // Check for dangerous patterns in username
+            if (containsDangerousPatterns(username)) {
+                document.getElementById('usernameError').textContent = 
+                    'Username contains invalid characters.';
+                isValid = false;
+            }
+            
+            // Validate email
+            const email = document.getElementById('email').value;
+            if (!/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+                document.getElementById('emailError').textContent = 
+                    'Please enter a valid email address.';
+                isValid = false;
+            }
+            
+            // Check for dangerous patterns in email
+            if (containsDangerousPatterns(email)) {
+                document.getElementById('emailError').textContent = 
+                    'Email contains invalid characters.';
+                isValid = false;
+            }
+            
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+        
+        // Function to detect potentially malicious patterns
+        function containsDangerousPatterns(input) {
+            const dangerousPatterns = [
+                /<script/i,
+                /<\/script>/i,
+                /javascript:/i,
+                /onerror=/i,
+                /onload=/i,
+                /onclick=/i,
+                /<iframe/i,
+                /eval\(/i,
+                /expression\(/i,
+                /'or'.*'='/i,
+                /'.*or.*1=1/i,
+                /select.*from/i,
+                /insert.*into/i,
+                /update.*set/i,
+                /delete.*from/i,
+                /drop.*table/i,
+                /union.*select/i,
+                /--/,
+                /\/\*/,
+                /xp_/i,
+                /sp_/i
+            ];
+            
+            return dangerousPatterns.some(pattern => pattern.test(input));
+        }
+        
+        // Sanitize input by encoding HTML entities
+        function sanitizeInput(input) {
+            const div = document.createElement('div');
+            div.textContent = input;
+            return div.innerHTML;
+        }
+        
+        // Real-time validation for better user experience
+        document.getElementById('username').addEventListener('input', function(e) {
+            const username = e.target.value;
+            const errorDiv = document.getElementById('usernameError');
+            
+            if (username.length > 0 && username.length < 3) {
+                errorDiv.textContent = 'Username must be at least 3 characters.';
+            } else if (username.length > 50) {
+                errorDiv.textContent = 'Username must not exceed 50 characters.';
+            } else if (username.length >= 3 && !/^[a-zA-Z0-9_-]+$/.test(username)) {
+                errorDiv.textContent = 'Only letters, numbers, underscores, and hyphens allowed.';
+            } else if (containsDangerousPatterns(username)) {
+                errorDiv.textContent = 'Username contains invalid characters.';
+            } else {
+                errorDiv.textContent = '';
+            }
+        });
+        
+        document.getElementById('email').addEventListener('input', function(e) {
+            const email = e.target.value;
+            const errorDiv = document.getElementById('emailError');
+            
+            if (email.length > 100) {
+                errorDiv.textContent = 'Email must not exceed 100 characters.';
+            } else if (email.length > 0 && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email)) {
+                errorDiv.textContent = 'Please enter a valid email format.';
+            } else if (containsDangerousPatterns(email)) {
+                errorDiv.textContent = 'Email contains invalid characters.';
+            } else {
+                errorDiv.textContent = '';
+            }
+        });
+    </script>
+</body>
+</html>
